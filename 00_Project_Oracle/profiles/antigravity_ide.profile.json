@@ -1,0 +1,108 @@
+{
+  "profileName": "antigravity_ide",
+  "description": "Profile for Google Antigravity IDE (VS Code fork) behavioral analysis",
+  "version": "1.0.0",
+
+  "targetHosts": [
+    "cloudcode-pa.googleapis.com",
+    "daily-cloudcode-pa.googleapis.com"
+  ],
+
+  "knownEndpoints": {
+    "loadCodeAssist": {
+      "role": "INTERACTIVE",
+      "expectedTrigger": "typing_or_periodic",
+      "description": "Code completion request — may fire on typing or as a heartbeat"
+    },
+    "fetchAvailableModels": {
+      "role": "BACKGROUND",
+      "expectedTrigger": "paired_with_loadCodeAssist",
+      "description": "Model availability check — typically follows loadCodeAssist"
+    },
+    "recordCodeAssistMetrics": {
+      "role": "BACKGROUND",
+      "expectedTrigger": "delayed_after_interaction",
+      "description": "Usage metrics upload — accept/reject/ignore stats"
+    }
+  },
+
+  "burstProfiles": {
+    "interactive_paired_assist": {
+      "description": "Code assist request paired with model fetch, triggered by user action",
+      "burstSize": 2,
+      "endpoints": ["loadCodeAssist", "fetchAvailableModels"],
+      "trigger": "user_action",
+      "intervalRange": [0.05, 1.0],
+      "verdict": "CLEAN",
+      "trustBias": 0.1
+    },
+    "periodic_heartbeat": {
+      "description": "Regular timed polling regardless of user activity",
+      "burstSize": 2,
+      "endpoints": ["loadCodeAssist", "fetchAvailableModels"],
+      "trigger": "timer",
+      "intervalRegularity": true,
+      "periodRange": [250, 350],
+      "verdict": "CONTAMINATED",
+      "trustBias": -0.05
+    },
+    "startup_initialization": {
+      "description": "Burst of requests in first 15 seconds after launch",
+      "burstSizeMin": 3,
+      "timeFromStartMax": 15.0,
+      "endpoints": ["loadCodeAssist", "fetchAvailableModels"],
+      "verdict": "CLEAN",
+      "trustBias": 0.05
+    },
+    "metrics_upload": {
+      "description": "Behavioral metrics sent at irregular intervals",
+      "burstSize": 1,
+      "endpoints": ["recordCodeAssistMetrics"],
+      "trigger": "delayed_after_action",
+      "verdict": "CONTAMINATED",
+      "trustBias": -0.02
+    },
+    "suspicious_idle_transfer": {
+      "description": "Large payload sent during extended idle period",
+      "trigger": "none",
+      "state": "IDLE",
+      "payloadMinBytes": 5000,
+      "verdict": "HOSTILE",
+      "trustBias": -0.25
+    }
+  },
+
+  "doctrineRules": {
+    "HOSTILE": [
+      "large_idle_payload",
+      "unknown_host",
+      "sustained_transfer_during_silence"
+    ],
+    "CONTAMINATED": [
+      "idle_request",
+      "dogfood_endpoint",
+      "frequency_spike",
+      "new_endpoint"
+    ],
+    "CLEAN": [
+      "action_triggered",
+      "startup_burst",
+      "paired_request"
+    ]
+  },
+
+  "thresholds": {
+    "startupWindowSec": 15.0,
+    "idleThresholdSec": 30.0,
+    "silenceThresholdSec": 45.0,
+    "burstGapSec": 5.0,
+    "correlationWindowMs": 500,
+    "correlationWindowWideMs": 2000,
+    "largePayloadBytes": 5000,
+    "frequencySpikeCount": 5,
+    "frequencySpikeWindowSec": 10
+  },
+
+  "verdictLog": "behavior_log/verdicts.jsonl",
+  "quarantineLog": "behavior_log/anomalies.jsonl"
+}

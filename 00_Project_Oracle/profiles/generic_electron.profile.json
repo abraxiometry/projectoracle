@@ -1,0 +1,48 @@
+{
+  "profileName": "generic_electron",
+  "description": "Generic profile for any Electron-based application",
+  "version": "1.0.0",
+
+  "targetHosts": [],
+
+  "knownEndpoints": {},
+
+  "burstProfiles": {
+    "startup_burst": {
+      "description": "Initialization burst on app launch",
+      "burstSizeMin": 2,
+      "timeFromStartMax": 15.0,
+      "verdict": "CLEAN",
+      "trustBias": 0.05
+    },
+    "suspicious_idle_transfer": {
+      "description": "Large payload sent during extended idle",
+      "trigger": "none",
+      "state": "IDLE",
+      "payloadMinBytes": 10000,
+      "verdict": "HOSTILE",
+      "trustBias": -0.25
+    }
+  },
+
+  "doctrineRules": {
+    "HOSTILE": ["large_idle_payload", "unknown_host"],
+    "CONTAMINATED": ["idle_request", "frequency_spike"],
+    "CLEAN": ["action_triggered", "startup_burst"]
+  },
+
+  "thresholds": {
+    "startupWindowSec": 15.0,
+    "idleThresholdSec": 30.0,
+    "silenceThresholdSec": 45.0,
+    "burstGapSec": 5.0,
+    "correlationWindowMs": 500,
+    "correlationWindowWideMs": 2000,
+    "largePayloadBytes": 10000,
+    "frequencySpikeCount": 5,
+    "frequencySpikeWindowSec": 10
+  },
+
+  "verdictLog": "behavior_log/verdicts.jsonl",
+  "quarantineLog": "behavior_log/anomalies.jsonl"
+}
